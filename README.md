@@ -45,9 +45,11 @@ cowboy
 ![Preview](preview.png)
 
 ## Version
-1.0.48
+1.0.49
 
 ## Changelog
+- **v1.0.49**
+  - Drawings inserted into a note again delete and resize normally: the block's `id` attribute is only written when it is a valid SiYuan block ID (14-digit timestamp + `-` + 7 lowercase characters), otherwise SiYuan assigns one itself. Old assets whose names lack a valid suffix, or carry an uppercase one, used to get an invalid block ID, so 删除 reported `invalid block ID` / `invalid ID argument` and 宽度/高度 failed (issue #78)
 - **v1.0.48**
   - Add SiYuan note components to the draw.io canvas: insert from the top toolbar icon or `File → SiYuan notes`, and refresh embedded cards
   - Embed by heading: the picker lists heading blocks directly and embeds only that section; the body renders as Markdown (headings, lists, code blocks, tables, quotes), with images and link targets dropped
