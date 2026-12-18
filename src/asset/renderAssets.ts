@@ -2,7 +2,6 @@ import {Constants} from "@/constants";
 import {pathPosix} from "@/util/pathName";
 import { getTitleFromPath } from "@/link";
 import { IProtyle } from "siyuan";
-import { generateSiyuanIdPrefix } from "@/api";
 import { DrawioAsset } from "./DrawioAsset";
 
 export const renderAssetsPreview = (pathString: string) => {
@@ -21,10 +20,17 @@ export const renderAssetsPreview = (pathString: string) => {
     }
 };
 
+/** SiYuan block ID contract: 14-digit timestamp + '-' + 7 lowercase alphanumerics (e.g. 20251121175903-kedyhil).
+ *  Any other value in an IAL `id` makes SiYuan 3.9+ fail on that block: delete throws `invalid block ID`,
+ *  width/height (setBlockAttrs) throws `invalid ID argument`, and the runtime shows a 状态异常 dialog. */
+export const isSiyuanBlockId = (id: string) => /^\d{14}-[0-9a-z]{7}$/.test(id);
+
 export const genDrawioHTMLByUrl = (assetUrl: string)  => {
     const title = getTitleFromPath(assetUrl)
-    const id = title.includes("-") ? (DrawioAsset.extractId(title.split(".")[0]) || "") : "";
-    return genDrawioIFrameHTML(assetUrl, getDrawioIframe(title, assetUrl), id || generateSiyuanIdPrefix())
+    const candidate = title.includes("-") ? (DrawioAsset.extractId(title.split(".")[0]) || "") : "";
+    // Never emit an id that SiYuan would reject; an empty id means the IAL omits it and SiYuan assigns one.
+    const id = isSiyuanBlockId(candidate) ? candidate : "";
+    return genDrawioIFrameHTML(assetUrl, getDrawioIframe(title, assetUrl), id)
 }
 
 export const getDrawioIframe = (title: string, assetUrl: string) => {
@@ -40,9 +46,11 @@ export const getDrawioIframe = (title: string, assetUrl: string) => {
 // Contract: extractId/formatDate removed — single source of truth is DrawioAsset.extractId / DrawioAsset.generateId
 // Deleted formatDate and extractId wrappers (old shallow helpers) — callers now use DrawioAsset directly
 
-export const genDrawioIFrameHTML = (assetUrl: string, iframeSrc: string, id: string, width = "100%", height = "200px") => {
+export const genDrawioIFrameHTML = (assetUrl: string, iframeSrc: string, id?: string, width = "100%", height = "200px") => {
     const html = `<iframe frameborder="0" style="width:${width};height:${height};" src="${iframeSrc}"></iframe>`
-    const meta = `{: id="${id}" custom-data-assets="${assetUrl}" }`
+    // Only write the id when it satisfies SiYuan's block ID format; otherwise let SiYuan generate one.
+    const idAttr = id && isSiyuanBlockId(id) ? `id="${id}" ` : ""
+    const meta = `{: ${idAttr}custom-data-assets="${assetUrl}" }`
     return html + "\n" + meta
 };
 
